@@ -65,11 +65,12 @@ background: mention it once; nothing to do.
 
 ## Workflow
 
-**Find** ⏸: `list_glossaries` lists all three kinds; several with one name → ask which.
+**Find** ⏸: `list_glossaries` lists all three kinds; several with one name → ask which,
+then pass its `id` from `list_glossaries` (style-guide results carry no id).
 
 **Glossaries** (fixed wording, do-not-translate): `get_glossary`, `create_glossary`,
 `update_glossary`, `delete_glossary` (confirm); entries `add_glossary_entry`,
-`update_glossary_entry`, `delete_glossary_entries` (confirm).
+`update_glossary_entry` (confirm), `delete_glossary_entries` (confirm).
 ```bash
 python3 scripts/vitra.py call add_glossary_entry '{"glossary": "Acme brand", "term": "Acme Cloud", "language": "…", "do_not_translate": true}'
 ```
@@ -78,15 +79,17 @@ A fixed wording per language goes in `translations`; `describe add_glossary_entr
 **Term bases** (one concept, its terms per language, preferred or forbidden):
 `get_term_base`, `create_term_base`, `update_term_base`, `delete_term_base` (confirm);
 `add_term_base_concept`, `add_term_base_term`, `update_term_base_concept`,
-`update_term_base_term`, `delete_term_base_entry` (confirm).
+`update_term_base_term` (confirm; `language` is required), `delete_term_base_entry`
+(confirm; `scope` is `"term"` for one term or `"concept"` for the concept and all its terms).
 
 **Style guides** (writing rules, applied in order): `get_style_guide`,
 `create_style_guide`, `update_style_guide`, `delete_style_guide` (confirm); rules
-`add_style_guide_rules`, `update_style_guide_rule`, `bulk_edit_style_guide_rules`,
-`reorder_style_guide_rules`, `copy_style_guide_language`. Adding rules reports each one:
-text equal to an existing rule adds its languages to that rule. A guide's files:
+`add_style_guide_rules`, `update_style_guide_rule` (confirm), `bulk_edit_style_guide_rules`
+(confirm), `reorder_style_guide_rules`, `copy_style_guide_language`. Adding rules reports each one:
+text equal to an existing rule adds its languages to that rule. A guide's files are added
+only in the Vitra webapp, so a guide created here has none. Its files:
 `set_style_guide_file_languages`, `remove_style_guide_file` (confirm);
-`extract_style_guide_rules` rebuilds the rules from the files and replaces every rule:
+`extract_style_guide_rules` (confirm) rebuilds the rules from the files and replaces every rule:
 clear yes first (a guide with no files has nothing to extract; its rules stay).
 
 **Use them**: a memory follows them once linked (`link_memory_resources`, in the

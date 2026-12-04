@@ -68,8 +68,11 @@ name as `brand_kit`; when two kits share one, ask which and pass its `brand_kit_
 
 **New kit**:
 1. Source ⏸: a public website (`source: url`), up to 6 brand `images`, or a brand-book
-   `pdf`. Images and the PDF go inline as base64: `describe draft_brand_kit`.
-2. Draft: a flat price per draft. Get the website first (pricing a url draft needs it).
+   `pdf`. Images and the PDF go inline as plain base64 (no `data:` prefix), not through
+   `upload`: this tool takes no asset id. Each image is `{"mime_type": "image/png", "data": "…"}`
+   (PNG, JPEG, WebP, HEIC or HEIF, up to about 3 MB); the PDF is the base64 string itself
+   (up to about 18 MB). Write those arguments to a file and use `--args-file`; `describe draft_brand_kit`.
+2. Draft: a flat price per draft. Get the source first (pricing needs the website, images or PDF).
    Price it with `estimate_only: true`, tell the user,
    then call again with `confirm: true` on their go-ahead:
    ```bash
@@ -78,8 +81,9 @@ name as `brand_kit`; when two kits share one, ask which and pass its `brand_kit_
    ```
 3. Show the draft: colours, fonts, tone, styles. Nothing is saved yet.
 4. Save what the user approves with `create_brand_kit` (a name no other kit has, the
-   source as `source_url`, usually the website, which can't be changed later, and at
-   least one colour).
+   source as `source_url`, which can't be changed later: the website it was drafted from;
+   for images or a PDF, the brand's website if the user has one, else the file's name; and
+   at least one colour).
 
 **Change a kit**: `update_brand_kit` (only the fields given change; `remove_logo: true`
 takes the logo off). **Delete**: `delete_brand_kit`, naming the kit, with confirm.

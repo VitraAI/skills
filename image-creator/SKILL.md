@@ -70,12 +70,16 @@ background: mention it once; nothing to do.
    drafts one.
 2. **Brief** with Quick Create: `quick_create` with the user's request written fully in
    their terms (subject, style, mood, exact text; optional `aspect_ratio`). Omit `chat` to
-   start; pass the chat it returns to continue. It may render when asked, so it needs
-   `confirm: true` once the user agreed to the credits. Relay its reply and any questions;
+   start; pass the chat it returns to continue. It may render when asked, so every
+   `quick_create` call, even a plain reply, needs `confirm: true`: get the user's yes to
+   the credits before the first message. Relay its reply and any questions;
    repeat until the brief is ready.
 3. **Render**: `quick_create_render` on the chat, one image per format (e.g.
-   `"instagram_square"`; omit `formats` for the brief's own). Price, ask, then render. Show
-   the image links; keep each `creation_id`.
+   `"instagram_square"`). Pricing needs `formats`: ask which ones (omitting them renders
+   the brief's own suggestions, which can't be priced first). Price, ask, then render. Show
+   the image links; keep each `creation_id`. A render can outlast the call's 5-minute wait
+   (exit 5): don't render again; check `list_quick_create_chats` with `chat`, or
+   `list_image_creations`, until the images show.
    ```bash
    python3 scripts/vitra.py call quick_create_render '{"chat": "<chat_id>", "formats": ["instagram_square"], "estimate_only": true}'
    python3 scripts/vitra.py call quick_create_render '{"chat": "<chat_id>", "formats": ["instagram_square"], "confirm": true}'

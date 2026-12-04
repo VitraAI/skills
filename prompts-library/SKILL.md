@@ -66,6 +66,8 @@ background: mention it once; nothing to do.
 **Use a prompt**:
 1. `search_prompts` by keyword or category; several → ask which by title. Titles are
    unique; when one matches several prompts, pass the chosen one's `prompt_id` instead.
+   To filter by sharing, pass `shared_with` as `"only_me"`, `"organization"` or
+   `"vitra_defaults"`; results label them "only the creator", "organization" and "vitra default".
 2. `get_prompt` with `values` for its variables; `missing` lists what to ask the user.
    ```bash
    python3 scripts/vitra.py call get_prompt '{"prompt": "Product description", "values": {"product": "Aurora lamp"}}'
@@ -79,6 +81,9 @@ sharing), `update_prompt` (each edit is a new version), `list_prompt_versions`,
 returns and relay its note; refused when that old title is now another prompt's: rename
 that one first, with the user's yes), `favorite_prompt`, `delete_prompt` (confirm; it goes for
 everyone it was shared with).
+A prompt or category named with no exact match falls back to the one title that contains
+those words, so before a delete or restore, confirm the exact title or category name from
+a search or list with the user, or pass a prompt's `prompt_id`.
 
 **Categories**: `list_prompt_categories`, `create_prompt_category`,
 `update_prompt_category`, `delete_prompt_category` (confirm).

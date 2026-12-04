@@ -98,7 +98,11 @@ an object), `compose_image_asset` (add or swap a logo or picture), `reanalyze_im
 `apply_image_quality_fixes`. `image_text_transcreation` reads the transcreation
 suggestions already made for the image (free; they are run per text layer in the Vitra
 web app); apply what the user accepts with `edit_image_text`.
-**History** (a `job_id` also takes the job's name from `list_image_translations`):
+The job is `job_id` on `get_image_translation`, `get_image_text`, `edit_image_text`,
+`add_image_languages` and `resize_image_translation`, and `image` on the save, edit, check
+and history tools (`get_quality_report` takes the `report_id` its run returns); both take
+the job id or its name from `list_image_translations`.
+**History**:
 `list_image_translations`, `get_image_versions`, `update_image_translation`
 (rename, move to a project, restore with confirm), `retry_image_translation`,
 `delete_image_translation`, `save_image_as_template` (back to a Hyperlocal campaign).
