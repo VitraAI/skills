@@ -65,21 +65,28 @@ background: mention it once; nothing to do.
 
 ## Workflow
 
-1. **Find the job** ⏸: `list_design_jobs` (by name, `app` or `language` as a `list_languages` code); several → ask
+1. **Find the job** ⏸: `list_design_jobs` (part of the name as `search`, `app` or `language` as a `list_languages` code); several → ask
    which by name. `get_design_job` shows its languages, status, memory and review counts.
+   Older jobs store a base code (`fr`) instead of `fr-FR`: in the steps below, pass
+   `language` exactly as the job's `to` shows it.
 2. **Read**: `get_design_job_lines` (numbered; `filter` or `search` to narrow, `page` on).
 3. **Correct** ⏸: show before → after, then `edit_design_job_lines` with `set` (line and
-   new text; `everywhere` also fixes identical lines). `mark` sets lines verified, approved
-   or unverified. `sync` saves edits to the memory; pulling the memory's translations in
-   overwrites edits: confirm.
+   new text; `everywhere` also fixes identical lines). `mark` sets `lines` (numbers, or
+   `"all"`) verified, approved or unverified. `sync` saves edits to the memory; pulling
+   the memory's translations in overwrites edits: confirm.
    ```bash
    python3 scripts/vitra.py call edit_design_job_lines '{"job": "Spring banner", "set": [{"line": 4, "text": "…"}]}'
    ```
 4. **Alternatives** (paid: ask first, then `confirm: true`): `transcreate_design_line`
-   suggests creative alternatives for one line, each with its back-translation; the user
-   picks one and `action: apply` uses it.
+   with `action: suggest` and a `line` suggests creative alternatives for it, each with
+   its back-translation. No `estimate_only`: price it with `quote_cost`,
+   `translate_photo.transcreation` / `generate`, `quantity: 1` (one line). The user picks one, and
+   `action: apply` with the `suggestion_id` it returned, their `choice` (numbered from 1)
+   and `confirm: true` uses it.
 5. **Score** (paid): `run_design_job_quality_report` → `get_quality_report` (explain the
    worst lines) → `apply_design_job_quality_fixes` (confirm), then `sync` the memory.
+   No `estimate_only`: price it with `quote_cost`, `vitra_ai.qe_report` / `generate`,
+   per source word of the lines it scores (from `get_design_job_lines`).
 
 **Manage**: `manage_design_job` (rename, or move into a project by name);
 `delete_design_job` (confirm; credits already used are not returned).

@@ -83,8 +83,12 @@ python3 scripts/vitra.py call translate_with_memory '{"tm_id": "…", "texts": [
 A large batch returns an operation id: `get_memory_translation`.
 
 **Look up and correct**: `search_memory_terms`; `correct_memory_term` (show before →
-after, confirm); `set_memory_term_status` (unverified, verified, approved);
+after, confirm); `set_memory_term_status` (unverified, verified, approved; either
+`items` or `matching` with a `target_language`, never both);
 `delete_memory_terms` (one language's translation of a phrase per item; confirm).
+The memory argument differs: `translate_with_memory` takes `tm_id` (the id only);
+`search_memory_terms` and `correct_memory_term` take `tm_id` (id or name); every other
+memory tool here takes `memory` (name or id).
 
 **Memories** ⏸: `create_translation_memory` (confirm name and languages;
 `list_memory_providers` for VitraTM or Phrase; on VitraTM a `context`, who the memory is

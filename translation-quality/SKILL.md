@@ -77,9 +77,21 @@ background: mention it once; nothing to do.
 
    The job's own skill (document-translation, video-dubbing, image-translation,
    design-file-translation) finds the job and explains its options.
+   None of the run tools takes `estimate_only`. Price it with `quote_cost`: feature
+   `vitra_ai.qe_report`, operation `generate`, charged per source word scored.
+   For the word count, count the source side of the lines it will score (all, or with
+   `scope: unverified` only the unreviewed ones) from the job's line tool
+   (`get_document_lines`, `get_dub_lines`, `get_image_text`, `get_design_job_lines`);
+   punctuation and markup are not words. Tell the user it is about that price, then
+   `confirm: true` on their yes.
+   ```bash
+   python3 scripts/vitra.py call quote_cost '{"items": [{"feature": "vitra_ai.qe_report", "operation": "generate", "quantity": 1200}]}'
+   ```
 2. **Read**: `get_quality_report` with the `report_id` (or a `reference` with
    `source_language` and `target_language` for the latest one), again after
-   `check_again_in_seconds` while it runs. `findings: 5` adds the 5 worst segments
+   `check_again_in_seconds` while it runs (`status: running`). A finished report's
+   `status` is `succeeded`, `completed` or `partial`; `failed` or `cancelled` means it
+   did not finish. `findings: 5` adds the 5 worst segments
    (numbered from 1, like the summary). Summarize the score, verdict and main problems
    rather than every finding.
    ```bash

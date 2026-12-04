@@ -81,22 +81,27 @@ background: mention it once; nothing to do.
      python3 scripts/vitra.py call translate_document '{"tm_id": "…", "target_language": "fr-FR", "format": "DOCX", "asset_id": "…", "estimate_only": true}'
      python3 scripts/vitra.py call translate_document '{"tm_id": "…", "target_language": "fr-FR", "format": "DOCX", "asset_id": "…", "confirm": true}'
      ```
-   - 1–20 text-format files of one format (TEXT, JSON, XML, XLIFF, HTML, CSV):
+   - 1–20 text-format files of one format (TEXT, JSON, XML, XLIFF, HTML, CSV,
+     MARKDOWN, YAML):
      `translate_document_batch` (no price check: one charge per source word of each file)
    - a whole Drive folder, up to 10 languages: `translate_drive_folder` with
      `estimate_only: true` first (shows files, skips and credits), then `confirm: true`.
 4. **Wait**: `get_document_translation` (or `get_document_batch` for a batch or folder)
    until `completed`. Text (pasted or a .txt) comes back there, cut at 20,000 characters
-   (read the rest with `get_document_lines`). A finished file is already saved in the
-   Drive's default folder (`saved: true`): `find_assets` + `get_download_url` for a link;
-   `save_document_to_drive` only files it in another folder (`save_again` for a second copy).
-   Status `already_saved` means that folder already holds the current copy: nothing new
-   was filed.
+   (read the rest with `get_document_lines`). A finished Word, PowerPoint, Excel, PDF or
+   InDesign file is saved in the Drive's default folder as it finishes, and a folder run
+   files each file in "<folder> (translated)". When the result shows `saved: true`,
+   `find_assets` + `get_download_url` give a link; `save_document_to_drive` only files it
+   in another folder (`save_again` for a second copy). Without `saved: true` (text, other
+   formats, a batch file, or a file edited since it was saved), `save_document_to_drive`
+   files it first. Status `already_saved` means that folder already holds the current
+   copy: nothing new was filed.
 5. **Review** ⏸: `get_document_lines` (numbered, 50 per page) → `edit_document_lines` to
    correct lines, mark them verified or approved, or sync with the memory (pulling from the
    memory overwrites edits: confirm).
-6. **Score** (paid: ask first): `run_document_quality_report` (the translation's name
-   works) → `get_quality_report` →
+6. **Score** (paid: ask first; no `estimate_only`, so price it with `quote_cost`,
+   `vitra_ai.qe_report` / `generate` per source word): `run_document_quality_report`
+   (the translation's name works) → `get_quality_report` →
    `apply_document_quality_fixes` (confirm).
 
 History: `list_document_translations`, `manage_document_translation` (rename, or file it
