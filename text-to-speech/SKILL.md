@@ -65,7 +65,9 @@ background: mention it once; nothing to do.
 1. **Language**: code from `list_languages` (e.g. `hi-IN`).
 2. **Voice** ⏸: `list_voices` for the language (gender, provider, keyword; includes cloned
    voices), or `find_voices_by_accent` for an accent; `list_cloned_voices` for the
-   organization's own. Offer a few with their preview links; let the user pick.
+   organization's own. Offer a few with their preview links; let the user pick. Only
+   `elevenlabs`, `cartesia` and `microsoft` voices can speak here: `list_voices` also
+   shows `google` voices, which `text_to_speech` refuses.
 3. **Speak** (ask first: paid). `text_to_speech` has no price check: it is charged per
    second of the audio it makes, which is only known once it is made. Tell the user that
    (`quote_cost` with the rate from its listing and 60 seconds gives the per-minute price)

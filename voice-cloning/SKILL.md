@@ -73,8 +73,10 @@ background: mention it once; nothing to do.
    python3 scripts/vitra.py call clone_voice '{"name": "Priya narrator", "provider": "elevenlabs", "sample_asset_ids": ["…"], "language": "en-IN", "consent": true, "estimate_only": true}'
    python3 scripts/vitra.py call clone_voice '{"name": "Priya narrator", "provider": "elevenlabs", "sample_asset_ids": ["…"], "language": "en-IN", "consent": true, "confirm": true}'
    ```
-4. **Wait**: `list_cloned_voices` until the voice is ready. Then text-to-speech or
-   video-dubbing can use it.
+4. **Wait**: `clone_voice` returns no id, so give the voice a name no other cloned voice
+   has and find it by that name: `list_cloned_voices` (newest first) until its `status`
+   is `completed` (`running` while it trains; `failed`: tell the user). Its `voice_id` and
+   `provider` are what text-to-speech and video-dubbing use.
 
 Jobs: `list_playground_jobs` with `kind: voice_clone`,
 `manage_playground_job` (`retry` a failed clone: paid, needs consent again),

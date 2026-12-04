@@ -85,9 +85,10 @@ the video is and call again with `duration_seconds`.
 1. `start_dub` (paid per minute per language): price it with `estimate_only: true`
    (all the languages wanted, with `duration_seconds`), ask, then start it in ONE
    language with `confirm: true` → `get_dub` until `awaiting_voices`. The other
-   languages come later with `add_dub_language`.
+   languages come later with `add_dub_language`. Pass the video's `asset_id` (from the
+   upload or `find_assets`), not its file name: a name several Drive files share is refused.
    ```bash
-   python3 scripts/vitra.py call start_dub '{"file_name": "webinar.mp4", "source_language": "en-US", "target_languages": ["hi-IN"], "duration_seconds": 312.5, "confirm": true}'
+   python3 scripts/vitra.py call start_dub '{"asset_id": "…", "source_language": "en-US", "target_languages": ["hi-IN"], "duration_seconds": 312.5, "confirm": true}'
    ```
 2. **Voices** ⏸ per speaker: a voice from the Vitra voice library is the default
    (`list_voices`, `find_voices_by_accent`; offer previews; the organization's cloned
@@ -97,7 +98,10 @@ the video is and call again with `duration_seconds`.
    matching the speaker's gender (the result names it). Then `set_speaker_voices` →
    `get_dub` until `review_ready`.
 3. **Review the source first** with `get_dub_lines`, then `add_dub_language` for other
-   languages (paid) with the `revision` reviewed.
+   languages (paid) with the `revision` reviewed. It returns an `add_job_id`: `get_dub`
+   with that as `job_id` until `review_ready` (the language is on the dub) or `failed`
+   (tell the user why; never add it again on your own, it is charged again; with their
+   yes `remove_dub_language` (confirm) takes it off, and only then can it be re-added).
 4. **Edit** ⏸ with the `revision` you read, showing before → after: `edit_dub_lines`
    (then `regenerate_dub_audio`, paid), `rewrite_dub_line` (suggestion only),
    `restructure_dub_lines` (split, merge, add, delete), `edit_dub_speakers` (a cloned
@@ -123,7 +127,7 @@ Quality: `run_dub_quality_report` → `get_quality_report` → `apply_dub_qualit
 `get_dub_settings` (with `language`: its background audio tracks), `update_dub_settings`, `dub_background_audio` (`duration_seconds` is optional: Vitra
 reads the length from the file and checks a given one against it). Spreadsheet of every
 line: `get_dub_spreadsheet`. Jobs: `list_dub_jobs` (by name, kind or project), `update_dub_job` (rename, or `move` into a project by name), `stop_dub_work`
-(cancels a running job; a finished one answers nothing_running), `remove_dub_language`,
+(confirm; cancels a running job; a finished one answers nothing_running), `remove_dub_language` (confirm),
 `delete_dub_job` (confirm). A failed job can't be resumed: tell the user why; starting
 again is a new paid job.
 

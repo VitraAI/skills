@@ -71,14 +71,28 @@ A Drive file: `find_assets` by name. A local file: `vitra.py upload <path>`. Lan
 ## Translate
 
 - `translate_subtitle_file` with target languages (paid: price and ask first; pass `duration_seconds` if Vitra asks for the length).
+  It has no `estimate_only`: price it with `quote_cost`, `seconds` being the end of the
+  file's last cue. The first language is `SUBTITLE_TO_TRANSCRIPT_TRANSLATION`, each other
+  one `SUBTITLE_LANGUAGE_ADD`; tell the user its `total_credits`.
+  ```bash
+  python3 scripts/vitra.py call quote_cost '{"items": [{"feature": "translate_video", "operation": "SUBTITLE_TO_TRANSCRIPT_TRANSLATION", "params": {"seconds": 1260}}, {"feature": "translate_video", "operation": "SUBTITLE_LANGUAGE_ADD", "params": {"seconds": 1260}}]}'
+  ```
 - `get_subtitles` until ready; with `language`, numbered lines and `revision`.
-- More languages: `add_subtitle_language` BEFORE editing subtitle text. It translates
-  from the transcript, so text edits aren't carried over to a later language: tell the
-  user and re-apply them.
+- More languages: `add_subtitle_language` (paid: one `SUBTITLE_LANGUAGE_ADD` item per
+  language). They are translated from the current subtitle lines, so review and edit
+  the source first. Relay the result's `note` in plain words.
+- A new language shows in `get_subtitles` only once it has lines. A language that failed
+  to add never shows, and no tool reports its progress. Languages run one at a time:
+  check every `check_again_in_seconds` for about 10 minutes per language. Still missing:
+  stop, tell the user it did not appear, and never add it again on your own (each add is
+  charged). With their yes, `remove_dub_language` (confirm) takes a failed language off
+  the job (it answers that adding did not fail, and changes nothing, while it still
+  runs); only then can it be added again, paid again on their yes.
 - Edit ⏸: `edit_subtitle_lines` (edits, split, merge, delete, rebuild; the last
   three need confirm; rebuild replaces text edits). Style: `set_subtitle_style`
   (position `"default"` puts back the preset's own place).
-- Deliver: `download_subtitles` (srt, vtt, txt…), or `burn_subtitles` → `get_dub_export`.
+- Deliver: `download_subtitles` (srt, vtt, txt…). A subtitle file has no video, so
+  `burn_subtitles` refuses it and there is no `get_dub_export` link.
 
 ## Also
 

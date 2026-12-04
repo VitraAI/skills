@@ -67,24 +67,38 @@ background: mention it once; nothing to do.
 
 ## The video
 
-A Drive file: `find_assets` by name. A local file: `vitra.py upload <path>`; a video over
-~100 MB: `large_video_upload` (`start` → PUT each part → `finish`) gives an `upload_id`
-for `start_dub`. Languages as codes from `list_languages`, e.g. `hi-IN` (no auto-detect: ask the source).
+A Drive file: `find_assets` by name. A local file of any size: `vitra.py upload <path>`.
+Pass the video's `asset_id` to `start_subtitles` (it takes no `upload_id`, so
+`large_video_upload`, which feeds `start_dub`, doesn't work here). Languages as codes from `list_languages`, e.g. `hi-IN` (no auto-detect: ask the source).
 Memory: `list_translation_memories`; several → ask which by name.
 
-**Length**: pass the video's `duration_seconds` to `start_dub` and `start_subtitles`
-(`vitra.py upload` reports it for MP4, MOV, M4A and M4V). It prices a dub
-(`estimate_only`), and Vitra uses it when it can't read the file's length. A Drive file,
+**Length**: pass the video's `duration_seconds` to `start_subtitles`
+(`vitra.py upload` reports it for MP4, MOV, M4A and M4V). It is the `seconds` you
+price with, and Vitra uses it when it can't read the file's length. A Drive file,
 or a start refused with "couldn't read this video's length": ask the user how long
 the video is and call again with `duration_seconds`.
 
 ## Subtitles
 
 - From a video: `start_subtitles` (paid; `needs_memory` → ask which and call again).
+  It has no `estimate_only`: price it with `quote_cost` and tell the user its `total_credits`.
+  ```bash
+  python3 scripts/vitra.py call quote_cost '{"items": [{"feature": "translate_video", "operation": "VIDEO_TO_SUBTITLE", "params": {"seconds": 312.5}}]}'
+  ```
 - `get_subtitles` until ready; with `language`, numbered lines and `revision`.
-- More languages: `add_subtitle_language` BEFORE editing subtitle text. It translates
-  from the transcript, so text and timing edits aren't carried over to a later language:
-  relay its `note` in plain words, then re-check the new language and re-apply edits.
+- More languages: `add_subtitle_language` (paid: price it with one `quote_cost` item per
+  language, operation `SUBTITLE_LANGUAGE_ADD`, the same `seconds`). On a subtitle job the
+  new languages are translated from the current subtitle lines, so review and edit the
+  source first. On a dub they come from the original transcript, and edits made with
+  `edit_subtitle_lines` aren't carried over: tell the user and re-apply them. Relay the
+  result's `note` in plain words.
+- A new language shows in `get_subtitles` only once it has lines. A language that failed
+  to add never shows, and no tool reports its progress. Languages run one at a time:
+  check every `check_again_in_seconds` for about 10 minutes per language. Still missing:
+  stop, tell the user it did not appear, and never add it again on your own (each add is
+  charged). With their yes, `remove_dub_language` (confirm) takes a failed language off
+  the job (it answers that adding did not fail, and changes nothing, while it still
+  runs); only then can it be added again, paid again on their yes.
 - Edit ⏸: `edit_subtitle_lines` (edits, split, merge, delete, rebuild; the last
   three need confirm; rebuild replaces text edits). Style: `set_subtitle_style`
   (position `"default"` puts back the preset's own place).
@@ -92,7 +106,7 @@ the video is and call again with `duration_seconds`.
 
 ## Also
 
-Jobs: `list_dub_jobs` (by name, kind or project), `update_dub_job` (rename, or `move` into a project by name), `stop_dub_work`, `delete_dub_job` (confirm). A failed job can't be resumed: tell the user why; starting again is a new paid job.
+Jobs: `list_dub_jobs` (by name, kind or project), `update_dub_job` (rename, or `move` into a project by name), `stop_dub_work` (confirm), `delete_dub_job` (confirm). A failed job can't be resumed: tell the user why; starting again is a new paid job.
 
 ## Rules
 

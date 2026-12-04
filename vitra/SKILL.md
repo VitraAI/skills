@@ -99,8 +99,9 @@ python3 scripts/vitra.py call quote_cost '{"search": "compliance"}'  # rates for
 python3 scripts/vitra.py call quote_cost '{"items": [...]}'
 ```
 `describe quote_cost` for the item shape. Take each item's params from that rate's
-`params` in the listing; wrong params are refused. Job tools with `estimate_only` return the same
-quote. Out of credits: say what is `required` and `available`; an admin buys more in Vitra.
+`params` in the listing; wrong params are refused. Its total is `total_credits`. Job tools
+with `estimate_only` price the same way, but name the total differently (`total_credits`
+in some, `credits` in others): read the number from the result. Out of credits: say what is `required` and `available`; an admin buys more in Vitra.
 
 ## Find any tool
 
