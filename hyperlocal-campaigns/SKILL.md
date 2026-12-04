@@ -78,20 +78,25 @@ background: mention it once; nothing to do.
    ```
    Groups, states, zones or areas without `contact_ids` reach everyone matching them. If
    `contacts` is 0 (next action change_audience), say so and check the audience before going on.
-4. **Prepare** (paid, sends nothing) after the user's yes: `create_broadcast` with the same
-   audience, the message template and `confirm: true`. A WhatsApp template Meta hasn't
+4. **Prepare** (paid, sends nothing) after the user's yes: `create_broadcast` with a
+   `title`, the same template and audience, the message template (`whatsapp_template`,
+   `facebook_template`) and `confirm: true`. A WhatsApp template Meta hasn't
    approved is refused; pass `prepare_before_approval: true` only if the user wants the
-   creatives paid for now anyway. Follow with `get_broadcast` until the creatives are
-   ready; `regenerate_broadcast_creative` redoes one contact's (paid).
+   creatives paid for now anyway. Follow with `get_broadcast` while `status` is
+   `generating`; at `review` the creatives are ready (`creatives_ready`, and
+   `creatives_failed` ones are not sent: tell the user). `regenerate_broadcast_creative`
+   redoes one contact's (paid, confirm).
    Stalled (next action tell_user_generation_stalled): tell the user; don't regenerate or
    delete it. Creatives that never render are refunded within about 6 hours.
 5. **Send** ⏸ only on an explicit yes to "send to N contacts for X credits now / at …".
    ```bash
    python3 scripts/vitra.py call send_broadcast '{"broadcast": "Diwali Maharashtra", "confirm": true}' --toolsets hyperlocal,hyperlocal_send
    ```
-   Or `schedule_broadcast` (date, time, timezone).
-6. **Control** ⏸: `control_broadcast` pauses, resumes, stops or unschedules (resume needs
-   the same explicit yes as sending); `retry_broadcast_send` resends one failed message.
+   Or `schedule_broadcast` (`date` YYYY-MM-DD, `time` HH:MM, IANA `timezone`, confirm).
+   Only a broadcast in `review` or `scheduled` can be sent.
+6. **Control** ⏸: `control_broadcast` (`action` `pause`, `resume`, `stop` or `unschedule`;
+   confirm; resume needs the same explicit yes as sending); `retry_broadcast_send` resends
+   one failed message (`contact`, `channel`, confirm).
 7. **Report**: `get_broadcast` (delivery per channel), `list_broadcast_contacts`,
    `get_broadcast_contact`, `refresh_broadcast_analytics` (Facebook insights).
 

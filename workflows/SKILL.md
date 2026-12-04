@@ -82,8 +82,10 @@ background: mention it once; nothing to do.
 4. **Follow**: `get_flow_run` after `check_again_in_seconds`; relay progress by step name.
    A finished step's `result` holds the translated text, or the job id and the tool that
    opens it.
-5. **Approval step** ⏸: show the step's title and instructions, ask the user, then relay THEIR decision with
-   `decide_flow_step` (`confirm: true`; rejecting cancels the run).
+5. **Approval step** ⏸ (`get_flow_run` shows a step with `waiting_for_approval`): show the
+   step's title and instructions, ask the user, then relay THEIR decision with
+   `decide_flow_step` (the step's `step_id`, `decision` `approve` or `reject`, `confirm: true`;
+   rejecting cancels the run).
 
 **Runs** (name a run as `run`, as `list_flow_runs` shows it; when names repeat the tool
 lists them, so ask the user which and pass its `run_id`): `list_flow_runs` (by status, name, workflow or project),

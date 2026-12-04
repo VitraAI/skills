@@ -73,19 +73,23 @@ background: mention it once; nothing to do.
 2. **Add or edit** ⏸: `create_contact`, `update_contact` with only the details the user
    gave (show before → after; a contact can also carry their own `website`);
    `delete_contact` (confirm).
-3. **Channels**: `set_contact_whatsapp` sets or removes a WhatsApp number;
+3. **Channels**: `set_contact_whatsapp` sets or removes (`null`) a WhatsApp number
+   (confirm; only a number the person agreed to be messaged on);
    `get_contact_facebook` shows whether their Facebook Page is connected (optionally with
    an invite link to pass on; if it comes with an invite_link_warning, don't send the link:
    tell the user the Facebook connection needs fixing in Vitra);
    `disconnect_contact_facebook` (confirm; `disconnected: false` means no Page was connected).
 4. **Groups**: `list_contact_groups` (member counts and descriptions), `create_contact_group`,
-   `update_contact_group`, `add_contacts_to_group`, `remove_contacts_from_group`;
+   `update_contact_group`, `add_contacts_to_group`, `remove_contacts_from_group` (confirm);
    `delete_contact_group` (confirm; its contacts stay).
-5. **Localize** names and addresses (paid): `estimate_contact_localization` for the
-   `scope` returns the fields and the credits (and whether the balance covers them); tell
-   the user, then `localize_contacts` with `confirm: true`.
-   `preview_contact_localization` shows one contact's result; `set_contact_localization`
-   saves values the user wrote (only the fields given change; the others are kept).
+5. **Localize** names and addresses (paid): it runs on the whole organization, never a
+   group or chosen contacts, into each contact's state language. `scope` is `pending`
+   (contacts not localized yet) or `all` (redo every contact, replacing saved values).
+   `estimate_contact_localization` for the `scope` returns the fields and the credits (and
+   whether the balance covers them); tell the user it covers every contact, ask, and only
+   on their yes `localize_contacts` with `confirm: true`. For one contact, use
+   `preview_contact_localization` (shows its result, free) and `set_contact_localization`
+   (saves values the user wrote; only the fields given change, the others are kept).
 
 ## Rules
 

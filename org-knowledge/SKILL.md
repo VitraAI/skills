@@ -67,8 +67,8 @@ background: mention it once; nothing to do.
 
 1. **Find**: `search_org_knowledge` with the user's words, in any order (optional `category`,
    `favorites_only`; `full_text` for the whole text), then `get_knowledge_entry` by title.
-   Titles are unique; when a title matches several entries, ask which and pass its
-   `entry_id` instead.
+   Every entry tool takes the entry as `knowledge_entry`. Titles are unique; when a title
+   matches several entries, ask which and pass its `entry_id` as `knowledge_entry` instead.
    Answer from what the entries say and name the entries you used.
    ```bash
    python3 scripts/vitra.py call search_org_knowledge '{"search": "Brazil audience"}'

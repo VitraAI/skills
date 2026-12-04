@@ -69,10 +69,15 @@ background: mention it once; nothing to do.
    `get_creative_template`; products `list_products`.
 2. **Media**: a local image or video goes up in two steps: `create_hyperlocal_upload_url`,
    PUT the file to the returned URL with exactly the returned headers (e.g. `curl -X PUT
-   -T <file>`), then `register_hyperlocal_upload`; its media link is the `creative_url`.
+   -T <file>` with a `-H` for each header, no API key), then `register_hyperlocal_upload`;
+   its media link is the `creative_url`. PNG, JPEG, WebP or MP4 (a video only as a
+   creative). `vitra.py upload` cannot be used here: a Drive upload gives no link a
+   template accepts. If you can't send that PUT, reuse the `creative_url` of an existing
+   template (`get_creative_template`), or ask the user to add the creative in the Vitra app.
    Anyone with that link can open the file, so never upload private material. The file
    stays in the Drive after a template is deleted; trash it there (drive skill) to remove it.
-3. **Creative template** ⏸: `create_creative_template` (tied to a product),
+3. **Creative template** ⏸: `create_creative_template` (tied to a product; a video
+   template needs `duration_seconds`),
    `update_creative_template`, `delete_creative_template` (confirm).
 4. **Languages**: `list_template_localizations`, `create_template_localization`,
    `update_template_localization`, `delete_template_localization` (confirm). Translate the
@@ -84,16 +89,18 @@ background: mention it once; nothing to do.
    python3 scripts/vitra.py call translate_template_image '{"template": "Diwali offer", "language": "ta-IN", "confirm": true}'
    ```
    then `get_image_translation` (the `job_id` and `target_language`, e.g. `"ta-IN"`) until
-   done, and `save_image_as_template` to use it.
+   `completed`, and `save_image_as_template` (`image`: the job_id, and the `language`) to use it.
    `list_template_localizations` shows each language's title and caption.
 5. **Overlays** (the per-contact text and fields): `get_template_overlays`,
    `edit_template_overlay` (a language with no overlay yet is created from its `add_text`
    elements), `copy_template_overlay` from another language with `from_language`
    (overwrites the target: confirm; copying the organization's default only works if one
    is set up), `preview_overlay_for_contact` to see one contact's values.
-6. **WhatsApp templates**: `get_whatsapp_template`, `create_whatsapp_template`,
-   `update_whatsapp_template`, `delete_whatsapp_template` (confirm). ⏸ Submitting to Meta
-   only on an explicit yes, in the opt-in toolset:
+6. **WhatsApp templates**: `get_whatsapp_template`, `create_whatsapp_template` (`name`:
+   lowercase letters, numbers and underscores only, up to 120 characters, e.g.
+   "diwali_offer"; unique per language), `update_whatsapp_template`,
+   `delete_whatsapp_template` (confirm). ⏸ Submitting to Meta only on an explicit yes,
+   in the opt-in toolset:
    ```bash
    python3 scripts/vitra.py call submit_whatsapp_template '{"template": "Launch offer", "confirm": true}' --toolsets hyperlocal,hyperlocal_send
    ```

@@ -68,11 +68,11 @@ background: mention it once; nothing to do.
    trash, or in a trashed folder, comes back). Look inside a folder: `browse_drive` (`view` is
    folder, favourites or trash; `folder` is the path). Storage used: `get_drive_storage`.
 2. **Upload** a local file: `vitra.py upload <path>` (it wraps `create_upload_url` +
-   `register_upload`; called directly, PUT with exactly the returned `headers`, pass the
-   file's `size_bytes` too, and use the `key` that `register_upload` returns: the upload
-   key is gone after it) and keep the returned asset and key for the next skill. A file at
-   a public https link: `vitra.py upload <link>` (it wraps `import_file`: Vitra downloads
-   it, up to 2 GB, no local copy). The user uploads it themselves: `get_upload_link`, then
+   `register_upload`; called directly, PUT with exactly the returned `headers` (Vitra
+   measures the size itself, so `size_bytes` is optional), and use the `key` that
+   `register_upload` returns: the upload key is gone after it) and keep the returned asset
+   and key for the next skill. A file at a public https link: `vitra.py upload <link>` (it
+   wraps `import_file`: Vitra downloads it, up to 2 GB, no local copy). The user uploads it themselves: `get_upload_link`, then
    `find_assets` once they say it's there.
 3. **Download**: `get_download_url` with the file name, then give the link or save it:
    ```bash
@@ -81,9 +81,9 @@ background: mention it once; nothing to do.
    ```
 4. **Organize**: `create_drive_folder` (optional `in_folder`), `rename_drive_item`,
    `move_drive_items` (`to_folder`; `""` for the top level), `set_drive_favourite`. Name
-   items by path ("Campaigns/Diwali/banner.png"); for renaming, favourites and trash the
+   items by path ("Campaigns/Diwali/banner.png"); for renaming, moving and trash the
    `asset_id` from `find_assets` or `browse_drive` (or an upload's `file_id`) works too.
-   Moving takes paths only.
+   Favourites take the name or path only; restoring takes the names the trash shows.
 5. **Trash** ⏸: list exactly what goes, get a yes, then `trash_drive_items` with
    `confirm: true`. `restore_drive_items` brings items back from the trash.
 

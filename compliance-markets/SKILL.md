@@ -67,8 +67,9 @@ background: mention it once; nothing to do.
 2. **Markets** ⏸: `create_qc_market` (a name no other market has; description, threshold:
    `describe` explains the scale), `update_qc_market`, `delete_qc_market` (confirm).
    When two markets or rules share a name, ask which and pass its `region_id` / `rule_id`.
-3. **Rules** ⏸: show the wording, then `add_qc_rule` (title, description, severity,
-   `content_types`: all four when left out), `update_qc_rule`, `delete_qc_rule` (confirm).
+3. **Rules** ⏸: show the wording, then `add_qc_rule` (title, description, severity
+   `low`, `med` or `high`, `content_types`: all four when left out), `update_qc_rule`
+   (`rule` by title, `new_title` to rename), `delete_qc_rule` (confirm).
    ```bash
    python3 scripts/vitra.py call add_qc_rule '{"market": "UAE", "title": "No alcohol", "description": "…", "severity": "high"}'
    ```

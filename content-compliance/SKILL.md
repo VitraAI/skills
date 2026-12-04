@@ -75,7 +75,8 @@ background: mention it once; nothing to do.
    ```bash
    python3 scripts/vitra.py call check_content '{"modality": "image", "markets": ["Saudi Arabia"], "asset_id": "…", "confirm": true}'
    ```
-4. **Verdict**: `get_content_check` until done. Explain each flagged concern in plain
+4. **Verdict**: `get_content_check` until `status` is `completed` (or `failed`); its
+   `verdict` is `APPROVED`, `REVIEW` or `BLOCKED`. Explain each flagged concern in plain
    words; `get_content_decision` has per-rule detail (its AI summary may name
    places loosely: name only the markets it lists under `markets`), `get_decision_media` the
    media links and a video's sampled frames with timestamps. Frames are not tied to a
@@ -87,8 +88,9 @@ background: mention it once; nothing to do.
    links: past fixed images open on the check's page in the Vitra app).
 
 **History**: `list_content_checks`, `delete_content_decision` (confirm).
-**Review queue**: `list_review_queue`; `adjudicate_decision` ONLY with the user's own
-verdict (confirm).
+**Review queue**: `list_review_queue` (`items` with `decision_id`; `include_decided` adds
+decided ones); `adjudicate_decision` with `action` `approve` or `reject` ONLY with the
+user's own verdict (confirm).
 
 ## Rules
 

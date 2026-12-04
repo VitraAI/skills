@@ -35,7 +35,9 @@ QUOTED = {
     "billed_seconds",  # speech job result: seconds charged
     "total_credits",  # quote_cost and start_dub price total
     "add_job_id",  # add_dub_language result: the added language's job
+    "creatives_ready", "creatives_failed",  # get_broadcast counts
     "awaiting_approval",  # get_adapted_sizes: sizes waiting for approve
+    "waiting_for_approval",  # get_flow_run: a step waiting for a decision
 }
 
 # Server tools deliberately left out of every skill (e.g. organization-admin
