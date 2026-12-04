@@ -33,6 +33,8 @@ QUOTED = {
     "file_id",  # an upload's id, taken where a Drive path is
     "already_saved",  # save_document_to_drive status
     "billed_seconds",  # speech job result: seconds charged
+    "total_credits",  # quote_cost and start_dub price total
+    "add_job_id",  # add_dub_language result: the added language's job
 }
 
 # Server tools deliberately left out of every skill (e.g. organization-admin
