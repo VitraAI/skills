@@ -31,11 +31,12 @@ _MAX_XML_ELEMENTS = 2_000_000
 
 
 def _check_xml(data: bytes | str) -> None:
+    # Messages start with "The " so prepare.py shows them as written.
     # The preflight counts bytes, nesting and elements before ElementTree
     # builds the document. A UTF-16 XLIFF file keeps its declared encoding.
     size = len(data.encode("utf-8")) if isinstance(data, str) else len(data)
     if size > _MAX_XML_BYTES:
-        raise Unsupported("XML input exceeds 256 MiB. Split the export into smaller files.")
+        raise Unsupported("The XML file is larger than 256 MiB. Split the export into smaller files.")
 
     depth = elements = 0
     parser = expat.ParserCreate()
@@ -44,14 +45,16 @@ def _check_xml(data: bytes | str) -> None:
         # A legacy TMX export can still name the standard external DTD.
         # Reject a declaration with its own internal subset.
         if has_internal_subset:
-            raise Unsupported("XML entity declarations are unsupported. Export XML without an internal DTD.")
+            raise Unsupported("The XML file has an internal DTD (declarations inside its <!DOCTYPE>). "
+                              "Export it without one.")
 
     def start(_name, _attributes):
         nonlocal depth, elements
         depth += 1
         elements += 1
         if depth > _MAX_XML_DEPTH or elements > _MAX_XML_ELEMENTS:
-            raise Unsupported("XML nesting or element count exceeds the import limits.")
+            raise Unsupported("The XML file is nested more than 128 levels deep or has more than 2,000,000 "
+                              "elements. Split the export into smaller files.")
 
     def end(_name):
         nonlocal depth
@@ -65,7 +68,7 @@ def _check_xml(data: bytes | str) -> None:
     try:
         parser.Parse(data, True)
     except expat.ExpatError as error:
-        raise Unsupported(f"Invalid XML at line {error.lineno}.") from error
+        raise Unsupported(f"The XML file is not well formed (line {error.lineno}).") from error
 
 
 def _read_xml(path: str) -> bytes:
