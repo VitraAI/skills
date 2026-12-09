@@ -16,11 +16,13 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "file-preparation" / "scripts"))
 
+import _readers  # noqa: E402
 import prepare  # noqa: E402
 from _xlsx import XlsxReader, write_xlsx  # noqa: E402
 
@@ -295,6 +297,81 @@ class Terminology(Base):
         self.assertIn("Also: store", save["Description"])
         self.assertEqual(save["de-DE"], "speichern")
         self.assertEqual(res["inputs"][0]["becomes"], "glossary")
+
+
+class XmlLimits(Base):
+    """Translation XML is checked for size, nesting, element count and an internal DTD first."""
+
+    ONE_TU = ('<tmx version="1.4"><header srclang="en-US"/><body><tu><tuv xml:lang="en-US"><seg>{}</seg></tuv>'
+              '<tuv xml:lang="de-DE"><seg>Speichern</seg></tuv></tu></body></tmx>')
+
+    def reasons(self, res: dict) -> dict[str, str]:
+        return {i["file"]: i.get("reason", "") for i in res["inputs"] if i.get("status") == "unsupported"}
+
+    def test_internal_dtd_is_refused_and_the_other_files_still_convert(self) -> None:
+        bomb = ('<?xml version="1.0"?><!DOCTYPE tmx [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;">]>'
+                + self.ONE_TU.format("&b;"))
+        res = self.convert(self.write("bomb.tmx", bomb), self.write("ok.tmx", self.ONE_TU.format("Save")))
+        self.assertTrue(self.reasons(res)["bomb.tmx"].startswith("The XML file has an internal DTD"))
+        self.assertEqual(len(self.outputs("TM")), 1)
+        self.assertEqual(as_dicts(sheet(self.outputs("TM")[0]))[0]["Source text"], "Save")
+
+    def test_standard_external_tmx_dtd_is_read(self) -> None:
+        legacy = '<?xml version="1.0"?>\n<!DOCTYPE tmx SYSTEM "tmx14.dtd">\n' + self.ONE_TU.format("Save")
+        res = self.convert(self.write("legacy.tmx", legacy))
+        self.assertEqual(res["inputs"][0]["status"], "read")
+        self.assertEqual(res["inputs"][0]["units"], 1)
+
+    def test_nesting_beyond_the_limit_is_refused(self) -> None:
+        deep = ('<xliff version="1.2"><file source-language="en-US" target-language="de-DE"><body>'
+                '<trans-unit id="1"><source>' + "<g>" * 200 + "x" + "</g>" * 200 + "</source></trans-unit>"
+                "</body></file></xliff>")
+        res = self.convert(self.write("deep.xlf", deep))
+        self.assertTrue(self.reasons(res)["deep.xlf"].startswith("The XML file is nested more than 128 levels deep."))
+
+    def test_size_and_element_limits_name_the_problem(self) -> None:
+        tmx = self.write("big.tmx", self.ONE_TU.format("Save"))
+        with mock.patch.object(_readers, "_MAX_XML_BYTES", 64):
+            res = self.convert(tmx)
+        self.assertTrue(self.reasons(res)["big.tmx"].startswith("The XML file is larger than"))
+        with mock.patch.object(_readers, "_MAX_TMX_ELEMENTS", 5):
+            res = self.convert(tmx)
+        self.assertEqual(self.reasons(res)["big.tmx"],
+                         "The XML file has more than 5 elements. Split the export into smaller files.")
+
+    def test_a_streamed_tmx_is_not_held_to_the_whole_tree_element_cap(self) -> None:
+        # A 340,000-unit TMX (2,040,003 elements) was read and split before the limits.
+        # The 2,000,000 cap is for formats read as one tree; TMX is streamed.
+        tmx = self.write("tm.tmx", self.ONE_TU.format("Save"))
+        xlf = self.write("doc.xlf", '<xliff version="1.2"><file source-language="en-US" target-language="de-DE">'
+                                    '<body><trans-unit id="1"><source>Save</source><target>Speichern</target>'
+                                    '</trans-unit></body></file></xliff>')
+        with mock.patch.object(_readers, "_MAX_XML_ELEMENTS", 5):
+            res = self.convert(tmx, xlf)
+        status = {i["file"]: i["status"] for i in res["inputs"]}
+        self.assertEqual(status["tm.tmx"], "read")
+        self.assertEqual(status["doc.xlf"], "unsupported")
+        self.assertIn("more than 5 elements", self.reasons(res)["doc.xlf"])
+        self.assertGreater(_readers._MAX_TMX_ELEMENTS, 2_040_003)
+
+    def test_malformed_xml_names_the_line(self) -> None:
+        res = self.convert(self.write("broken.tbx", '<martif>\n<text><body><termEntry>\n</martif>'))
+        self.assertIn("not well formed (line 3)", self.reasons(res)["broken.tbx"])
+
+    def test_sdltm_segment_with_internal_dtd_is_refused(self) -> None:
+        p = str(self.dir / "mem.sdltm")
+        con = sqlite3.connect(p)
+        con.execute("CREATE TABLE translation_memories (id INT, source_language TEXT, target_language TEXT)")
+        con.execute("INSERT INTO translation_memories VALUES (1, 'en-GB', 'es-ES')")
+        con.execute("CREATE TABLE translation_units (id INT, source_segment TEXT, target_segment TEXT, "
+                    "creation_date TEXT, change_date TEXT)")
+        seg = ('<!DOCTYPE Segment [<!ENTITY x "x">]><Segment><Elements><Text><Value>&x;</Value></Text>'
+               '</Elements><CultureName>en-GB</CultureName></Segment>')
+        con.execute("INSERT INTO translation_units VALUES (1, ?, ?, '2020-01-01', '2021-01-01')", (seg, seg))
+        con.commit()
+        con.close()
+        res = self.convert(p)
+        self.assertTrue(self.reasons(res)["mem.sdltm"].startswith("The XML file has an internal DTD"))
 
 
 class Inputs(Base):
