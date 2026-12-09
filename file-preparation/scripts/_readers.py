@@ -27,13 +27,21 @@ from _model import Concept, GlossaryEntry, Log, Term, TmRow, clean_newlines, to_
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 _MAX_XML_BYTES = 256 * 1024 * 1024
 _MAX_XML_DEPTH = 128
+# XLIFF, TBX, MultiTerm and SDLTM segments are read as one ElementTree, so the
+# element count bounds their memory. TMX is streamed unit by unit (read_tmx
+# clears each <tu>), so its cap only stops a flood of tiny elements: at 16 bytes
+# per element on average a TMX reaches the 256 MiB size limit first. A TMX of
+# 340,000 units (95 MiB, 2,040,003 elements) was read and split before the
+# limits and must still be.
 _MAX_XML_ELEMENTS = 2_000_000
+_MAX_TMX_ELEMENTS = 16_000_000
 
 
-def _check_xml(data: bytes | str) -> None:
+def _check_xml(data: bytes | str, max_elements: int | None = None) -> None:
     # Messages start with "The " so prepare.py shows them as written.
     # The preflight counts bytes, nesting and elements before ElementTree
     # builds the document. A UTF-16 XLIFF file keeps its declared encoding.
+    limit = _MAX_XML_ELEMENTS if max_elements is None else max_elements
     size = len(data.encode("utf-8")) if isinstance(data, str) else len(data)
     if size > _MAX_XML_BYTES:
         raise Unsupported("The XML file is larger than 256 MiB. Split the export into smaller files.")
@@ -52,9 +60,12 @@ def _check_xml(data: bytes | str) -> None:
         nonlocal depth, elements
         depth += 1
         elements += 1
-        if depth > _MAX_XML_DEPTH or elements > _MAX_XML_ELEMENTS:
-            raise Unsupported("The XML file is nested more than 128 levels deep or has more than 2,000,000 "
-                              "elements. Split the export into smaller files.")
+        if depth > _MAX_XML_DEPTH:
+            raise Unsupported(f"The XML file is nested more than {_MAX_XML_DEPTH} levels deep. "
+                              "Export it without the extra nesting.")
+        if elements > limit:
+            raise Unsupported(f"The XML file has more than {limit:,} elements. "
+                              "Split the export into smaller files.")
 
     def end(_name):
         nonlocal depth
@@ -71,11 +82,11 @@ def _check_xml(data: bytes | str) -> None:
         raise Unsupported(f"The XML file is not well formed (line {error.lineno}).") from error
 
 
-def _read_xml(path: str) -> bytes:
+def _read_xml(path: str, max_elements: int | None = None) -> bytes:
     with open(path, "rb") as file:
         # One extra byte detects an oversized file without reading the rest.
         data = file.read(_MAX_XML_BYTES + 1)
-    _check_xml(data)
+    _check_xml(data, max_elements)
     return data
 
 
@@ -297,7 +308,7 @@ def read_tmx(path: str, name: str, log: Log, keep_tags: bool = True) -> Parsed:
     out = Parsed(name, "tmx", "tm", kind_reason="TMX is a translation memory format")
     header_src = ""
     n = 0
-    for _, el in ET.iterparse(io.BytesIO(_read_xml(path)), events=("end",)):
+    for _, el in ET.iterparse(io.BytesIO(_read_xml(path, _MAX_TMX_ELEMENTS)), events=("end",)):
         tag = _local(el.tag)
         if tag == "header":
             header_src = el.get("srclang", "")

@@ -327,16 +327,32 @@ class XmlLimits(Base):
                 '<trans-unit id="1"><source>' + "<g>" * 200 + "x" + "</g>" * 200 + "</source></trans-unit>"
                 "</body></file></xliff>")
         res = self.convert(self.write("deep.xlf", deep))
-        self.assertIn("nested more than 128 levels", self.reasons(res)["deep.xlf"])
+        self.assertTrue(self.reasons(res)["deep.xlf"].startswith("The XML file is nested more than 128 levels deep."))
 
     def test_size_and_element_limits_name_the_problem(self) -> None:
         tmx = self.write("big.tmx", self.ONE_TU.format("Save"))
         with mock.patch.object(_readers, "_MAX_XML_BYTES", 64):
             res = self.convert(tmx)
         self.assertTrue(self.reasons(res)["big.tmx"].startswith("The XML file is larger than"))
-        with mock.patch.object(_readers, "_MAX_XML_ELEMENTS", 5):
+        with mock.patch.object(_readers, "_MAX_TMX_ELEMENTS", 5):
             res = self.convert(tmx)
-        self.assertIn("2,000,000 elements", self.reasons(res)["big.tmx"])
+        self.assertEqual(self.reasons(res)["big.tmx"],
+                         "The XML file has more than 5 elements. Split the export into smaller files.")
+
+    def test_a_streamed_tmx_is_not_held_to_the_whole_tree_element_cap(self) -> None:
+        # A 340,000-unit TMX (2,040,003 elements) was read and split before the limits.
+        # The 2,000,000 cap is for formats read as one tree; TMX is streamed.
+        tmx = self.write("tm.tmx", self.ONE_TU.format("Save"))
+        xlf = self.write("doc.xlf", '<xliff version="1.2"><file source-language="en-US" target-language="de-DE">'
+                                    '<body><trans-unit id="1"><source>Save</source><target>Speichern</target>'
+                                    '</trans-unit></body></file></xliff>')
+        with mock.patch.object(_readers, "_MAX_XML_ELEMENTS", 5):
+            res = self.convert(tmx, xlf)
+        status = {i["file"]: i["status"] for i in res["inputs"]}
+        self.assertEqual(status["tm.tmx"], "read")
+        self.assertEqual(status["doc.xlf"], "unsupported")
+        self.assertIn("more than 5 elements", self.reasons(res)["doc.xlf"])
+        self.assertGreater(_readers._MAX_TMX_ELEMENTS, 2_040_003)
 
     def test_malformed_xml_names_the_line(self) -> None:
         res = self.convert(self.write("broken.tbx", '<martif>\n<text><body><termEntry>\n</martif>'))
