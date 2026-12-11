@@ -159,27 +159,59 @@ class Tags:
     """Numbers one segment pair's inline tags the way Vitra writes them: <1>…</1> for a
     paired tag, <2/> for a standalone one. Source tags are numbered in reading order; a
     target tag takes the number of the source tag with the same id, so a translation
-    that moves a tag keeps its number."""
+    that moves a tag keeps its number.
+
+    Some tools number each language's tags on their own (Smartling TMX: source i="2",
+    target i="18", no x), so no id is shared. A target tag whose id has no source match
+    then takes the number of the first source tag of the same content that no target
+    tag has taken yet (see _tag_content)."""
 
     def __init__(self) -> None:
         self.by_key: dict = {}
+        self.by_content: dict = {}  # source tag content -> its numbers, in reading order
+        self.taken: set[int] = set()  # source numbers a target tag already has
         self.n = 0
-        self.unmatched = 0  # target tags with no source tag of the same id
+        self.unmatched = 0  # target tags with no source tag of the same id or content
 
-    def number(self, key, source: bool) -> int:
+    def number(self, key, source: bool, content=None) -> int:
         if key is not None and key in self.by_key:
-            return self.by_key[key]
+            n = self.by_key[key]
+        elif not source and (n := self._same_content(content)) is not None:
+            if key is not None:
+                self.by_key[key] = n
+        else:
+            if not source:
+                self.unmatched += 1
+            self.n += 1
+            n = self.n
+            if key is not None:
+                self.by_key[key] = n
+            if source and content is not None:
+                self.by_content.setdefault(content, []).append(n)
         if not source:
-            self.unmatched += 1
-        self.n += 1
-        if key is not None:
-            self.by_key[key] = self.n
-        return self.n
+            self.taken.add(n)
+        return n
+
+    def _same_content(self, content) -> int | None:
+        return next((n for n in self.by_content.get(content, ()) if n not in self.taken), None)
 
 
 # Elements that only wrap text (kept, no tag of their own) and markers with no text.
 _TRANSPARENT = frozenset({"hi", "mrk", "sub"})
 _MARKERS = frozenset({"sm", "em", "cp"})
+# Attributes that number a tag rather than say what it is.
+_TAG_IDS = frozenset({"i", "x", "id", "rid", "startRef"})
+
+
+def _tag_content(ch: ET.Element):
+    """What a tag is, apart from its ids: the native code inside a bpt/ept/ph/it/ut
+    (<span style="…">, {0}), else its other attributes (a g/pc/bx/sc's ctype, dataRef).
+    None when there is nothing to tell it apart by."""
+    t = _local(ch.tag)
+    body = "".join(ch.itertext()) if t in _CODE_TMX else ""
+    if not body:
+        body = ";".join(f"{k}={v}" for k, v in sorted(ch.attrib.items()) if _local(k) not in _TAG_IDS)
+    return (t, body) if body else None
 
 
 def _inline(el: ET.Element | None, tags: Tags, source: bool) -> str:
@@ -187,7 +219,8 @@ def _inline(el: ET.Element | None, tags: Tags, source: bool) -> str:
 
     TMX: bpt/ept (paired by i, linked across languages by x), ph/it/ut (standalone).
     XLIFF 1.2: g (wraps text), bx/ex and bpt/ept (paired by rid or id), x/ph/it (standalone).
-    XLIFF 2: pc (wraps text), sc/ec (paired by startRef), ph (standalone)."""
+    XLIFF 2: pc (wraps text), sc/ec (paired by startRef), ph (standalone).
+    A target tag whose id no source tag has is linked by its content instead (Tags)."""
     if el is None:
         return ""
     opened: dict[str, int] = {}
@@ -204,23 +237,26 @@ def _inline(el: ET.Element | None, tags: Tags, source: bool) -> str:
         keyless[0] += 1
         return ("#", keyless[0])
 
+    def number(ch: ET.Element, kind: str) -> int:
+        return tags.number(key_of(ch, kind), source, _tag_content(ch))
+
     def walk(node: ET.Element) -> None:
         out.append(node.text or "")
         for ch in node:
             t = _local(ch.tag)
             if t in ("bpt", "bx", "sc"):
-                n = tags.number(key_of(ch, "pair"), source)
+                n = number(ch, "pair")
                 pair = ch.get("i") or ch.get("rid") or ch.get("id") or ""
                 opened[pair] = n
                 out.append(f"<{n}>")
             elif t in ("ept", "ex", "ec"):
                 pair = ch.get("i") or ch.get("rid") or ch.get("startRef") or ch.get("id") or ""
                 n = opened.pop(pair, None)
-                out.append(f"</{n}>" if n is not None else f"<{tags.number(key_of(ch, 'pair'), source)}/>")
+                out.append(f"</{n}>" if n is not None else f"<{number(ch, 'pair')}/>")
             elif t in ("ph", "it", "ut", "x"):
-                out.append(f"<{tags.number(key_of(ch, 'one'), source)}/>")
+                out.append(f"<{number(ch, 'one')}/>")
             elif t in ("g", "pc"):
-                n = tags.number(key_of(ch, "pair"), source)
+                n = number(ch, "pair")
                 out.append(f"<{n}>")
                 walk(ch)
                 out.append(f"</{n}>")

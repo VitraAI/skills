@@ -501,6 +501,42 @@ class TmChoices(Base):
         row = next(r for r in as_dicts(sheet(self.outputs("TM")[0])) if r["Source text"].startswith("Open"))
         self.assertEqual(row["Source text"], "Open  or file")
 
+    def test_tags_numbered_per_language_are_linked_by_content(self) -> None:
+        """What it tests: in a Smartling TMX each language numbers its bpt/ept on its own
+        (source i="2", target i="18", no x), so a target tag with no source id takes the number
+        of the first untaken source tag with the same code; a shared id still wins, and a tag
+        the source does not have keeps a number of its own.
+        How it verifies it: the written target text and the report's Tags differ count."""
+        span = '<bpt i="{}">&lt;span style=&quot;{{ph:\\{{{}\\}}}}&quot;&gt;</bpt>'
+        link = '<bpt i="{}">&lt;a href=&quot;{{ph:\\{{{}\\}}}}&quot;&gt;</bpt>'
+        end = '<ept i="{}">&lt;/{}&gt;</ept>'
+        src = (f'{span.format(2, 0)}New!{end.format(2, "span")}{span.format(6, 1)} Add your opening hours. '
+               f'{end.format(6, "span")}{link.format(10, 2)}{span.format(12, 3)}Learn more &gt;'
+               f'{end.format(12, "span")}{end.format(10, "a")}')
+        tgt = (f'{span.format(18, 0)}Novo{end.format(18, "span")}:{span.format(21, 1)} Adicione o horário. '
+               f'{end.format(21, "span")}{link.format(24, 2)}{span.format(26, 3)}Saiba mais &gt;'
+               f'{end.format(26, "span")}{end.format(24, "a")}')
+        b = '<bpt i="{}">&lt;b&gt;</bpt>{}<ept i="{}">&lt;/b&gt;</ept>'
+        tmx = f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE tmx SYSTEM "tmx14.dtd">
+<tmx version="1.4"><header creationtool="Smartling" srclang="en-US" segtype="block" o-tmf="Smartling"
+ adminlang="en-US" datatype="xml"/><body>
+<tu tuid="a1" segtype="block"><prop type="x-segment-id">0</prop>
+<tuv xml:lang="en-US"><seg>{src}</seg></tuv><tuv xml:lang="pt"><seg>{tgt}</seg></tuv></tu>
+<tu tuid="a2" segtype="block">
+<tuv xml:lang="en-US"><seg>{b.format(1, "Save", 1)} or {link.format(2, 0)}cancel{end.format(2, "a")} and {b.format(3, "close", 3)}</seg></tuv>
+<tuv xml:lang="pt"><seg>{b.format(3, "Fechar", 3)}, {b.format(8, "guardar", 8)} ou <bpt i="9">&lt;i&gt;</bpt>cancelar{end.format(9, "i")}</seg></tuv></tu>
+</body></tmx>"""
+        res = self.convert(self.write("smartling.tmx", tmx))
+        rows = {r["Source text"]: r["Target text"] for r in as_dicts(sheet(self.outputs("TM")[0]))}
+        self.assertEqual(rows["<1>New!</1><2> Add your opening hours. </2><3><4>Learn more ></4></3>"],
+                         "<1>Novo</1>:<2> Adicione o horário. </2><3><4>Saiba mais ></4></3>")
+        # i="3" is shared; i="8" is the first <b> not taken (1); <i> is not in the source.
+        self.assertEqual(rows["<1>Save</1> or <2>cancel</2> and <3>close</3>"],
+                         "<3>Fechar</3>, <1>guardar</1> ou <4>cancelar</4>")
+        differ = {c["check"]: c["count"] for c in res["issues"]["by_check"]}.get("Tags differ")
+        self.assertEqual(differ, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

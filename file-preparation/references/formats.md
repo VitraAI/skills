@@ -23,7 +23,11 @@ Inline tags (bold, links, placeholders) are written as numbered tags, unless
 
 Source tags are numbered in reading order. A target tag takes the number of the
 source tag it belongs to (TMX `x`, XLIFF `id`/`rid`, Trados alignment anchors), so
-a translation that moves a tag keeps its number.
+a translation that moves a tag keeps its number. When no source tag has its id
+(Smartling TMX numbers each language's tags on its own), a target tag takes the
+number of the first source tag of the same kind and content (`<span style="…">`,
+`{0}`, or a `<g>`'s attributes) that no target tag has taken yet. A tag the source
+does not have keeps a number of its own, and the report lists it under Tags differ.
 
 **Term base**: one row per term. The concept columns are filled on the first
 row of each concept.
